@@ -16,6 +16,9 @@ require __DIR__.'/runtime-policy.php';
 $validator = Validator::fromBundledRules();
 $fixtureRoot = __DIR__ . '/fixtures/upstream/xrechnung/instances/standard';
 $fixture = file_get_contents($fixtureRoot . '/01.01a-INVOICE_ubl.xml');
+$sharedRegistry = new RuleRegistry(__DIR__ . '/../rules', requireSourceLock: true);
+$sharedSet = $sharedRegistry->select('ubl-invoice', 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0');
+check($sharedSet !== null && ($sharedSet->metadata()['sharedRules']['revision'] ?? '') === json_decode(file_get_contents(__DIR__ . '/../rules/source-lock.json'), true)['revision'], 'bundled rule selection records the pinned shared repository revision');
 $empty = $validator->validateString('');
 check($empty->status === 'invalid' && in_array('XML_PARSE', codes($empty), true)
     && $empty->stages === [['id' => 'xml', 'status' => 'failed']], 'empty input is malformed XML rather than a runtime failure');
@@ -84,6 +87,11 @@ try {
         'profiles' => [['id' => 'test', 'syntax' => 'cii', 'guidelineIds' => ['test'], 'schema' => 'schema.xsd', 'schematron' => ['rules.xsl']]]]]];
     file_put_contents($tempRules . '/manifest.json', json_encode($manifest));
     check((new RuleRegistry($tempRules))->select('cii', 'test') !== null, 'pinned local rule package accepted');
+    try { (new RuleRegistry($tempRules, requireSourceLock: true))->select('cii', 'test'); check(false, 'bundled rules must require a shared source lock'); }
+    catch (RuntimeException $expected) { check(str_contains($expected->getMessage(), 'source lock'), 'missing shared source lock rejected'); }
+    file_put_contents($tempRules . '/source-lock.json', json_encode(['repository' => 'https://github.com/debuggerone/e-invoice-rules.git', 'package' => 'allinvoice-legacy/2026-08-31', 'revision' => str_repeat('a', 40), 'manifestSha256' => str_repeat('0', 64)]));
+    try { (new RuleRegistry($tempRules, requireSourceLock: true))->select('cii', 'test'); check(false, 'incorrect shared manifest hash must fail'); }
+    catch (RuntimeException $expected) { check(str_contains($expected->getMessage(), 'lock mismatch'), 'shared manifest tampering rejected'); }
     file_put_contents($tempRules . '/schema.xsd', $resource . ' ');
     try { (new RuleRegistry($tempRules))->select('cii', 'test'); check(false, 'tampered rules must fail'); }
     catch (RuntimeException $expected) { check(str_contains($expected->getMessage(), 'hash mismatch'), 'rule hash change detected'); }

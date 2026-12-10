@@ -10,12 +10,15 @@ check-runtime:
 	$(PHP) tools/check-runtime.php
 
 test: check-runtime
+	python3 tools/sync-shared-rules.py --check
 	$(PHP) tests/run.php
 
 test-native: check-runtime
+	python3 tools/sync-shared-rules.py --check
 	REQUIRE_KING=1 "$(KING_SOURCE)/bin/king-xslt-php" tests/run.php
 
 image:
+	python3 tools/sync-shared-rules.py --check
 	KING_SOURCE="$(KING_SOURCE)" IMAGE="$(IMAGE)" bash tools/build-runtime.sh
 
 test-container:

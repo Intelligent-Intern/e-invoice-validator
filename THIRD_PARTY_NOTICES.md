@@ -9,6 +9,10 @@ The release combines EN 16931 Schematron 1.3.16, XRechnung Schematron 2.6.0,
 UBL 2.1 schemas and UN/CEFACT CII D16B schemas. Original copyright and licensing
 headers are preserved. See `rules/xrechnung/2026-08-31/LICENSE` and `NOTICE`.
 The full resource inventory, source and hashes are in `rules/manifest.json`.
+This snapshot is maintained in `debuggerone/e-invoice-rules`; its project-owned
+contributions are AGPL-3.0-only or separately commercially licensed. See
+`rules/SHARED-RULES-LICENSE` and `rules/SHARED-RULES-COMMERCIAL-LICENSING.md`.
+These terms do not replace the original upstream resource licenses and notices.
 
 Public sample invoices come from `itplr-kosit/xrechnung-testsuite`, release
 `v2026-08-31`. Its LICENSE and NOTICE are in `tests/fixtures/upstream/xrechnung/`;

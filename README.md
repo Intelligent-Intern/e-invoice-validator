@@ -126,7 +126,11 @@ or establish the economic correctness of a transaction.
 
 ## Rules and reproducibility
 
-`rules/manifest.json` lists every bundled package and resource hash. It selects
+The bundled rule snapshot comes from the independently maintained
+[`debuggerone/e-invoice-rules`](https://github.com/debuggerone/e-invoice-rules)
+repository. `rules/source-lock.json` pins its commit, package and manifest hash;
+the validation report records the same source identity. `rules/manifest.json`
+lists every bundled package and resource hash. It selects
 exact guidelines and syntaxes, and records upstream severity adjustments.
 The library verifies resource hashes and local dependency paths before use.
 Rules are supplied with the package; validation does not download them.
@@ -134,8 +138,13 @@ See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ```sh
 python3 tools/verify-resources.py
+python3 tools/sync-shared-rules.py --check
+# To re-import the locked package from a local checkout:
+python3 tools/sync-shared-rules.py --source ../e-invoice-rules
 ```
 
+The shared package's own contributions are AGPL-3.0-only or available under a
+separate commercial license; third-party resources retain their upstream terms.
 Rule updates are explicit source changes. Verify positive and negative fixtures
 under the new rule release before changing the manifest. Keep original reports
 when revalidating under a different release.

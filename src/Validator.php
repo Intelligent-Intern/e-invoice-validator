@@ -20,7 +20,7 @@ final class Validator
 
     public static function fromBundledRules(bool $extractPdf = false): self
     {
-        return new self(new RuleRegistry(dirname(__DIR__) . '/rules'), new KingEngine(),
+        return new self(new RuleRegistry(dirname(__DIR__) . '/rules', requireSourceLock: true), new KingEngine(),
             $extractPdf ? new EmbeddedInvoiceExtractor() : null);
     }
 

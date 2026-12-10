@@ -4,7 +4,7 @@ namespace IntelligentIntern\EInvoiceValidator\Rules;
 
 final readonly class RuleSet
 {
-    public function __construct(public array $package, public array $profile, public string $root, public string $manifestSha256) {}
+    public function __construct(public array $package, public array $profile, public string $root, public string $manifestSha256, public ?array $sourceLock = null) {}
     public function path(string $relative): string
     {
         if (!isset($this->package['files'][$relative])) throw new \RuntimeException('Rule resource is not in the pinned manifest: ' . $relative);
@@ -14,8 +14,10 @@ final readonly class RuleSet
     }
     public function metadata(): array
     {
-        return ['id' => $this->package['id'], 'version' => $this->package['version'],
+        $metadata = ['id' => $this->package['id'], 'version' => $this->package['version'],
             'source' => $this->package['source'], 'manifestSha256' => $this->manifestSha256,
             'profile' => $this->profile['id'], 'resources' => $this->package['files']];
+        if ($this->sourceLock !== null) $metadata['sharedRules'] = $this->sourceLock;
+        return $metadata;
     }
 }

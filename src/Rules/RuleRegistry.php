@@ -6,7 +6,7 @@ use IntelligentIntern\EInvoiceValidator\Xml;
 final class RuleRegistry
 {
     private string $root;
-    public function __construct(string $root) {
+    public function __construct(string $root, private readonly bool $requireSourceLock = false) {
         $real = realpath($root);
         if ($real === false || !is_dir($real)) throw new \InvalidArgumentException('Rules directory not found');
         $this->root = $real;
@@ -15,13 +15,29 @@ final class RuleRegistry
     {
         $raw = file_get_contents($this->root . '/manifest.json');
         if ($raw === false) throw new \RuntimeException('Rule manifest missing');
+        $source = null;
+        if ($this->requireSourceLock) {
+            if (!is_file($this->root . '/source-lock.json') || !is_readable($this->root . '/source-lock.json')) {
+                throw new \RuntimeException('Shared rules source lock missing');
+            }
+            $lock = file_get_contents($this->root . '/source-lock.json');
+            if ($lock === false) throw new \RuntimeException('Shared rules source lock missing');
+            $source = json_decode($lock, true, 512, JSON_THROW_ON_ERROR);
+            if (($source['repository'] ?? '') !== 'https://github.com/debuggerone/e-invoice-rules.git'
+                || ($source['package'] ?? '') !== 'allinvoice-legacy/2026-08-31'
+                || !preg_match('/\A[0-9a-f]{40}\z/', $source['revision'] ?? '')
+                || !is_string($source['manifestSha256'] ?? null)
+                || !hash_equals($source['manifestSha256'], hash('sha256', $raw))) {
+                throw new \RuntimeException('Shared rules source lock mismatch');
+            }
+        }
         $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         if (($manifest['version'] ?? null) !== 1) throw new \RuntimeException('Unsupported rule manifest version');
         foreach ($manifest['packages'] ?? [] as $package) {
             foreach ($package['profiles'] ?? [] as $profile) {
                 if (($profile['syntax'] ?? null) !== $syntax || !in_array($guideline, $profile['guidelineIds'] ?? [], true)
                     || ($requested !== null && $requested !== $profile['id'])) continue;
-                $set = new RuleSet($package, $profile, $this->root, hash('sha256', $raw));
+                $set = new RuleSet($package, $profile, $this->root, hash('sha256', $raw), $source);
                 $this->verify($set);
                 return $set;
             }
